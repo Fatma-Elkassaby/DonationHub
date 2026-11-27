@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using DonationHub.Domain.Enums;
+using DonationHub.Domain.Common.Enums;
+
 namespace DonationHub.Application.Abstractions.Services
 {
     public interface IIdentityService

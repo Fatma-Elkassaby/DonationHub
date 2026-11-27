@@ -16,8 +16,17 @@ namespace DonationHub.Infrastructure
     {
         public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration) 
         {
-            services.AddDbContext<DonationHubDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")).AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System)));
+            services.AddSingleton<TimeProvider>(TimeProvider.System);
+            services.AddSingleton<SoftDeleteInterceptor>();
+            services.AddDbContext<DonationHubDbContext>((serviceProvider, options) =>
+            {
+                options.UseSqlServer(
+                    configuration.GetConnectionString("DefaultConnection"));
+
+                options.AddInterceptors(
+                    serviceProvider.GetRequiredService<SoftDeleteInterceptor>());
+            });
+
 
             services.AddIdentityCore<ApplicationUser>(options =>
             {
@@ -36,7 +45,7 @@ namespace DonationHub.Infrastructure
 
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IUnitOfWork, UnitOfWork>();
-
+            services.AddScoped<ICampaignRepository, CampaignRepository>();
             services.AddScoped<IIdentityService, IdentityService>();
             services.AddScoped<ITokenService, TokenService>();
             services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

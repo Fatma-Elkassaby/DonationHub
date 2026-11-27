@@ -1,5 +1,4 @@
 using DonationHub.Application;
-using DonationHub.Domain.Enums;
 using DonationHub.Infrastructure;
 using DonationHub.Infrastructure.Identity;
 using DonationHub.Infrastructure.Options;
@@ -7,15 +6,19 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using DonationHub.Domain.Entities;
 using Microsoft.OpenApi;
 using DonationHub.Application.Abstractions.Repositories;
+using DonationHub.Domain.Categories;
+using DonationHub.Domain.Common.Enums;
+using DonationHub.Api.Exceptions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddControllers();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services
@@ -59,7 +62,9 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
-using (var scope = app.Services.CreateScope())
+try
+{
+    using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var roleSeeder = services.GetRequiredService<RoleSeeder>();
@@ -155,44 +160,56 @@ using (var scope = app.Services.CreateScope())
         await SeedDevelopmentUserAsync("Donor", UserRole.Donor);
     }
 }
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-
-    var categoryRepository = services.GetRequiredService<ICategoryRepository>();
-    var unitOfWork = services.GetRequiredService<IUnitOfWork>();
-    var timeProvider = services.GetRequiredService<TimeProvider>();
-
-    var categories = new[]
+    using (var scope = app.Services.CreateScope())
     {
-        ("التعليم", "Education"),
-        ("الصحة", "Healthcare"),
-        ("الغذاء", "Food"),
-        ("السكن", "Housing"),
-        ("البيئة", "Environment")
-    };
-
-    foreach (var (nameAr, nameEn) in categories)
-    {
-        var existsAr = await categoryRepository.ExistsByNameArAsync(nameAr);
-        var existsEn = await categoryRepository.ExistsByNameEnAsync(nameEn);
-
-        if (existsAr || existsEn)
-            continue;
-
-        var category = Category.Create(
-            nameAr,
-            nameEn,
-            null,
-            null,
-            timeProvider.GetUtcNow().UtcDateTime);
-
-        await categoryRepository.AddAsync(category);
+        var services = scope.ServiceProvider;
+        var categoryRepository =
+            services.GetRequiredService<ICategoryRepository>();
+        var unitOfWork =
+            services.GetRequiredService<IUnitOfWork>();
+        var timeProvider =
+            services.GetRequiredService<TimeProvider>();
+        var categories = new[]
+        {
+            ("التعليم", "Education"),
+            ("الصحة", "Healthcare"),
+            ("الغذاء", "Food"),
+            ("السكن", "Housing"),
+            ("البيئة", "Environment")
+        };
+        foreach (var (nameAr, nameEn) in categories)
+        {
+            var existsAr =
+                await categoryRepository.ExistsByNameArAsync(nameAr);
+            var existsEn =
+                await categoryRepository.ExistsByNameEnAsync(nameEn);
+            if (existsAr || existsEn)
+                continue;
+            var result = Category.Create(
+                nameAr,
+                nameEn,
+                null,
+                null,
+                timeProvider.GetUtcNow().UtcDateTime);
+            if (result.IsFailure)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to seed category: {result.Error.Code} - {result.Error.Message}");
+            }
+            categoryRepository.Add(result.Value);
+        }
+        await unitOfWork.CompleteAsync();
     }
+}
+catch (Exception ex)
+{
+    var logger = app.Services.GetRequiredService<ILogger<Program>>();
 
-    await unitOfWork.CompleteAsync();
+    logger.LogCritical(ex,"Application startup failed during database seeding.");
+    throw;
 }
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

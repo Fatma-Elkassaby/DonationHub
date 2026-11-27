@@ -1,5 +1,7 @@
 ﻿using DonationHub.Application.Abstractions.Repositories;
-using DonationHub.Domain.Entities;
+using DonationHub.Application.Features.Categories.Queries.GetAllCategories;
+using DonationHub.Application.Features.Categories.Queries.GetCategoryById;
+using DonationHub.Domain.Categories;
 using DonationHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +30,37 @@ namespace DonationHub.Infrastructure.Repositories
         public async Task<bool> HasCampaignsAsync(Guid categoryId,CancellationToken cancellationToken = default)
         {
             return await _context.Campaigns.AnyAsync(campaign => campaign.CategoryId == categoryId,cancellationToken);
+        }
+
+        public async Task<GetCategoryByIdResponse?> GetProjectedByIdAsync(Guid id,CancellationToken cancellationToken = default)
+        {
+            return await _context.Categories
+                .AsNoTracking()
+                .Where(c => c.Id == id)
+                .Select(c => new GetCategoryByIdResponse
+                {
+                    Id = c.Id,
+                    NameAr = c.NameAr,
+                    NameEn = c.NameEn,
+                    DescriptionAr = c.DescriptionAr,
+                    DescriptionEn = c.DescriptionEn
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<GetAllCategoriesResponse>> GetAllProjectedAsync(CancellationToken cancellationToken = default)
+        {
+            return await _context.Categories
+                .AsNoTracking()
+                .Select(c => new GetAllCategoriesResponse
+                {
+                    Id = c.Id,
+                    NameAr = c.NameAr,
+                    NameEn = c.NameEn,
+                    DescriptionAr = c.DescriptionAr,
+                    DescriptionEn = c.DescriptionEn
+                })
+                .ToListAsync(cancellationToken);
         }
     }
 }

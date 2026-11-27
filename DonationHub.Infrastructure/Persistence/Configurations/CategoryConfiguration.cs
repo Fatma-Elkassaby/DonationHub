@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using DonationHub.Domain.Entities;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using DonationHub.Domain.Categories;
 
 namespace DonationHub.Infrastructure.Persistence.Configurations
 {

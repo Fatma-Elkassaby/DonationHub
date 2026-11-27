@@ -2,7 +2,13 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using DonationHub.Domain.Entities;
+using DonationHub.Domain.Categories;
+using DonationHub.Domain.Campaigns;
+using DonationHub.Domain.Donations;
+using DonationHub.Domain.PaymentAttempts;
+using DonationHub.Domain.IdempotencyRecords;
+using DonationHub.Domain.ProcessedStripeEvents;
+using DonationHub.Domain.RefreshTokens;
 
 namespace DonationHub.Infrastructure.Persistence
 {

@@ -8,11 +8,11 @@ namespace DonationHub.Application.Abstractions.Repositories
     {
         Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
-        Task AddAsync(T entity, CancellationToken cancellationToken = default);
+        void Add(T entity);
 
         void Update(T entity);
 
         void Delete(T entity);
-        Task<IEnumerable<T>> GetAllAsync( CancellationToken cancellationToken = default);
     }
 }
+

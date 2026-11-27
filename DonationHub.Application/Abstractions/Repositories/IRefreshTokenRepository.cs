@@ -1,4 +1,4 @@
-﻿using DonationHub.Domain.Entities;
+﻿using DonationHub.Domain.RefreshTokens;
 using System;
 using System.Collections.Generic;
 using System.Text;

@@ -1,4 +1,4 @@
-﻿using DonationHub.Domain.Enums;
+﻿using DonationHub.Domain.Common.Enums;
 using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;

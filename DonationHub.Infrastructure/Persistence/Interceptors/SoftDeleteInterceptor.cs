@@ -27,7 +27,10 @@ namespace DonationHub.Infrastructure.Persistence.Interceptors
                     continue;
 
                 if (entity.IsDeleted)
+                {
+                    entry.State = EntityState.Unchanged;
                     continue;
+                }
 
                 entry.State = EntityState.Modified;
 

@@ -1,9 +1,11 @@
-﻿using DonationHub.Application.Features.Authentication.CreateStaff;
-using DonationHub.Application.Features.Authentication.GetCurrentUser;
-using DonationHub.Application.Features.Authentication.Login;
-using DonationHub.Application.Features.Authentication.Logout;
-using DonationHub.Application.Features.Authentication.RefreshToken;
-using DonationHub.Application.Features.Authentication.Register;
+﻿using DonationHub.Api.Extensions;
+using DonationHub.Application.Features.Authentication.Commands.CreateStaff;
+using DonationHub.Application.Features.Authentication.Commands.Login;
+using DonationHub.Application.Features.Authentication.Commands.Logout;
+using DonationHub.Application.Features.Authentication.Commands.RefreshToken;
+using DonationHub.Application.Features.Authentication.Commands.Register;
+using DonationHub.Application.Features.Authentication.Queries.GetCurrentUser;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -13,151 +15,69 @@ namespace DonationHub.Api.Controllers
     [Route("api/v1/auth")]
     public class AuthController : ControllerBase
     {
-        private readonly RegisterService _registerService;
-        private readonly LoginService _loginService;
-        private readonly RefreshTokenService _refreshTokenService;
-        private readonly LogoutService _logoutService;
-        private readonly GetCurrentUserService _getCurrentUserService;
-        private readonly CreateStaffService _createStaffService;
-
-        public AuthController(
-            RegisterService registerService,
-            LoginService loginService,
-            RefreshTokenService refreshTokenService,
-            LogoutService logoutService,
-            GetCurrentUserService getCurrentUserService,
-            CreateStaffService createStaffService)
+        private readonly IMediator _mediator;
+        private Guid CurrentUserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? throw new UnauthorizedAccessException("User ID not found in claims"));
+        public AuthController(IMediator mediator)
         {
-            _registerService = registerService;
-            _loginService = loginService;
-            _refreshTokenService = refreshTokenService;
-            _logoutService = logoutService;
-            _getCurrentUserService = getCurrentUserService;
-            _createStaffService = createStaffService;
+            _mediator = mediator;
         }
 
         [HttpPost("register")]
         [AllowAnonymous]
-        public async Task<IActionResult> Register(RegisterRequest request)
+        public async Task<IActionResult> Register(
+            RegisterCommand command,
+            CancellationToken cancellationToken)
         {
-            var result = await _registerService.RegisterAsync(request);
-            if (result.ErrorCode == "Auth.EmailAlreadyExists")
-                return Conflict(new { Error = result.ErrorCode });
-            if (result.ErrorCode is not null)
-            {
-                return BadRequest(new
-                {
-                    Error = result.ErrorCode,
-                    Details = result.Errors
-                });
-            }
-            return StatusCode(
-                StatusCodes.Status201Created,
-                result.Response);
+            var result = await _mediator.Send(command, cancellationToken);
+            if (result.IsFailure)
+                return result.ToActionResult(HttpContext);
+            return StatusCode(StatusCodes.Status201Created, result.Value);
         }
 
         [HttpPost("login")]
         [AllowAnonymous]
-        public async Task<IActionResult> Login(
-            LoginRequest request,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Login(LoginCommand command,CancellationToken cancellationToken)
         {
-            var result = await _loginService.LoginAsync(
-                request,
-                cancellationToken);
-            if (result.ErrorCode == "Auth.InvalidCredentials")
-                return Unauthorized(new { Error = result.ErrorCode });
-            if (result.ErrorCode == "Auth.AccountDeactivated")
-                return StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    new { Error = result.ErrorCode });
-            if (result.ErrorCode is not null)
-                return BadRequest(new { Error = result.ErrorCode });
-            return Ok(result.Response);
+            var result = await _mediator.Send(command, cancellationToken);
+            return result.ToActionResult(HttpContext);
         }
 
         [HttpPost("refresh")]
         [AllowAnonymous]
-        public async Task<IActionResult> Refresh(
-            RefreshTokenRequest request,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Refresh( RefreshTokenCommand command,CancellationToken cancellationToken)
         {
-            var result = await _refreshTokenService.RefreshAsync(
-                request,
-                cancellationToken);
-            if (result.ErrorCode == "Auth.RefreshTokenInvalid")
-                return Unauthorized(new { Error = result.ErrorCode });
-            if (result.ErrorCode == "Auth.AccountDeactivated")
-                return StatusCode(
-                    StatusCodes.Status403Forbidden,
-                    new { Error = result.ErrorCode });
-            if (result.ErrorCode is not null)
-                return BadRequest(new { Error = result.ErrorCode });
-            return Ok(result.Response);
+            var result = await _mediator.Send(command, cancellationToken);
+            return result.ToActionResult(HttpContext);
         }
 
         [HttpPost("logout")]
         [Authorize]
-        public async Task<IActionResult> Logout(
-            LogoutRequest request,
-            CancellationToken cancellationToken)
+        public async Task<IActionResult> Logout(LogoutCommand command,CancellationToken cancellationToken)
         {
-            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!Guid.TryParse(userIdValue, out var userId))
-                return Unauthorized();
-            var errorCode = await _logoutService.LogoutAsync(
-                userId,
-                request,
+            var result = await _mediator.Send(
+                command with { UserId = CurrentUserId },
                 cancellationToken);
-            if (errorCode == "Auth.RefreshTokenInvalid")
-                return Unauthorized(new { Error = errorCode });
-            if (errorCode is not null)
-                return BadRequest(new { Error = errorCode });
-            return NoContent();
+            return result.ToActionResult(HttpContext);
         }
 
         [HttpGet("me")]
         [Authorize]
-        public async Task<IActionResult> GetCurrentUser()
+        public async Task<IActionResult> GetCurrentUser(CancellationToken cancellationToken)
         {
-            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!Guid.TryParse(userIdValue, out var userId))
-                return Unauthorized();
-            var user = await _getCurrentUserService.GetCurrentUserAsync(userId);
-            if (user is null)
-                return NotFound();
-            return Ok(user);
+            var query = new GetCurrentUserQuery(CurrentUserId);
+            var result = await _mediator.Send(query, cancellationToken);
+            return result.ToActionResult(HttpContext);
         }
 
         [HttpPost("~/api/v1/admin/staff")]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateStaff(CreateStaffRequest request)
+        public async Task<IActionResult> CreateStaff(CreateStaffCommand command,CancellationToken cancellationToken)
         {
-            var result = await _createStaffService.CreateStaffAsync(request);
-            if (result.ErrorCode == "Auth.EmailAlreadyExists")
-                return Conflict(new { Error = result.ErrorCode });
-            if (result.ErrorCode == "Auth.RoleAssignmentFailed" ||
-                result.ErrorCode == "Auth.RoleAssignmentAndCleanupFailed")
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        Error = result.ErrorCode,
-                        Details = result.Errors
-                    });
-            }
-            if (result.ErrorCode is not null)
-            {
-                return BadRequest(new
-                {
-                    Error = result.ErrorCode,
-                    Details = result.Errors
-                });
-            }
-            return StatusCode(
-                StatusCodes.Status201Created,
-                result.Response);
+            var result = await _mediator.Send(command, cancellationToken);
+            if (result.IsFailure)
+                return result.ToActionResult(HttpContext);
+            return StatusCode(StatusCodes.Status201Created,result.Value);
         }
     }
 }

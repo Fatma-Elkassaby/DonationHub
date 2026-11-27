@@ -29,11 +29,9 @@ namespace DonationHub.Infrastructure.Repositories
                 cancellationToken);
         }
 
-        public async Task AddAsync(
-            T entity,
-            CancellationToken cancellationToken = default)
+        public  void Add(T entity)
         {
-            await _dbSet.AddAsync(entity, cancellationToken);
+             _dbSet.Add(entity);
         }
 
         public void Update(T entity)
@@ -44,10 +42,6 @@ namespace DonationHub.Infrastructure.Repositories
         public void Delete(T entity)
         {
             _dbSet.Remove(entity);
-        }
-        public async Task<IEnumerable<T>> GetAllAsync(CancellationToken cancellationToken = default)
-        {
-            return await _dbSet.ToListAsync(cancellationToken);
         }
     }
 }

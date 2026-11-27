@@ -22,7 +22,7 @@ namespace DonationHub.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.Campaign", b =>
+            modelBuilder.Entity("DonationHub.Domain.Campaigns.Campaign", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -87,7 +87,7 @@ namespace DonationHub.Infrastructure.Migrations
                     b.ToTable("Campaigns");
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.Category", b =>
+            modelBuilder.Entity("DonationHub.Domain.Categories.Category", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -126,7 +126,7 @@ namespace DonationHub.Infrastructure.Migrations
                     b.ToTable("Categories");
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.Donation", b =>
+            modelBuilder.Entity("DonationHub.Domain.Donations.Donation", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -143,6 +143,9 @@ namespace DonationHub.Infrastructure.Migrations
 
                     b.Property<Guid>("DonorUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("FailedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("FailureReason")
                         .HasColumnType("nvarchar(max)");
@@ -166,7 +169,7 @@ namespace DonationHub.Infrastructure.Migrations
                     b.ToTable("Donations");
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.IdempotencyRecord", b =>
+            modelBuilder.Entity("DonationHub.Domain.IdempotencyRecords.IdempotencyRecord", b =>
                 {
                     b.Property<string>("Key")
                         .HasColumnType("nvarchar(450)");
@@ -198,7 +201,7 @@ namespace DonationHub.Infrastructure.Migrations
                     b.ToTable("IdempotencyRecords");
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.PaymentAttempt", b =>
+            modelBuilder.Entity("DonationHub.Domain.PaymentAttempts.PaymentAttempt", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -234,7 +237,7 @@ namespace DonationHub.Infrastructure.Migrations
                     b.ToTable("PaymentAttempts");
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.ProcessedStripeEvent", b =>
+            modelBuilder.Entity("DonationHub.Domain.ProcessedStripeEvents.ProcessedStripeEvent", b =>
                 {
                     b.Property<string>("EventId")
                         .HasColumnType("nvarchar(450)");
@@ -251,7 +254,7 @@ namespace DonationHub.Infrastructure.Migrations
                     b.ToTable("ProcessedStripeEvents");
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("DonationHub.Domain.RefreshTokens.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -499,9 +502,9 @@ namespace DonationHub.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.Campaign", b =>
+            modelBuilder.Entity("DonationHub.Domain.Campaigns.Campaign", b =>
                 {
-                    b.HasOne("DonationHub.Domain.Entities.Category", null)
+                    b.HasOne("DonationHub.Domain.Categories.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -513,7 +516,7 @@ namespace DonationHub.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.OwnsOne("DonationHub.Domain.ValueObjects.Money", "GoalAmount", b1 =>
+                    b.OwnsOne("DonationHub.Domain.Common.ValueObjects.Money", "GoalAmount", b1 =>
                         {
                             b1.Property<Guid>("CampaignId")
                                 .HasColumnType("uniqueidentifier");
@@ -537,7 +540,7 @@ namespace DonationHub.Infrastructure.Migrations
                                 .HasForeignKey("CampaignId");
                         });
 
-                    b.OwnsOne("DonationHub.Domain.ValueObjects.Money", "RaisedAmount", b1 =>
+                    b.OwnsOne("DonationHub.Domain.Common.ValueObjects.Money", "RaisedAmount", b1 =>
                         {
                             b1.Property<Guid>("CampaignId")
                                 .HasColumnType("uniqueidentifier");
@@ -568,9 +571,9 @@ namespace DonationHub.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.Donation", b =>
+            modelBuilder.Entity("DonationHub.Domain.Donations.Donation", b =>
                 {
-                    b.HasOne("DonationHub.Domain.Entities.Campaign", null)
+                    b.HasOne("DonationHub.Domain.Campaigns.Campaign", null)
                         .WithMany()
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -582,7 +585,7 @@ namespace DonationHub.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.OwnsOne("DonationHub.Domain.ValueObjects.Money", "Amount", b1 =>
+                    b.OwnsOne("DonationHub.Domain.Common.ValueObjects.Money", "Amount", b1 =>
                         {
                             b1.Property<Guid>("DonationId")
                                 .HasColumnType("uniqueidentifier");
@@ -610,7 +613,7 @@ namespace DonationHub.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.IdempotencyRecord", b =>
+            modelBuilder.Entity("DonationHub.Domain.IdempotencyRecords.IdempotencyRecord", b =>
                 {
                     b.HasOne("DonationHub.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
@@ -619,15 +622,15 @@ namespace DonationHub.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.PaymentAttempt", b =>
+            modelBuilder.Entity("DonationHub.Domain.PaymentAttempts.PaymentAttempt", b =>
                 {
-                    b.HasOne("DonationHub.Domain.Entities.Donation", null)
+                    b.HasOne("DonationHub.Domain.Donations.Donation", null)
                         .WithMany()
                         .HasForeignKey("DonationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.OwnsOne("DonationHub.Domain.ValueObjects.Money", "Amount", b1 =>
+                    b.OwnsOne("DonationHub.Domain.Common.ValueObjects.Money", "Amount", b1 =>
                         {
                             b1.Property<Guid>("PaymentAttemptId")
                                 .HasColumnType("uniqueidentifier");
@@ -655,11 +658,11 @@ namespace DonationHub.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("DonationHub.Domain.Entities.RefreshToken", b =>
+            modelBuilder.Entity("DonationHub.Domain.RefreshTokens.RefreshToken", b =>
                 {
-                    b.HasOne("DonationHub.Domain.Entities.RefreshToken", null)
+                    b.HasOne("DonationHub.Domain.RefreshTokens.RefreshToken", null)
                         .WithOne()
-                        .HasForeignKey("DonationHub.Domain.Entities.RefreshToken", "ReplacedByTokenId")
+                        .HasForeignKey("DonationHub.Domain.RefreshTokens.RefreshToken", "ReplacedByTokenId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DonationHub.Infrastructure.Identity.ApplicationUser", null)

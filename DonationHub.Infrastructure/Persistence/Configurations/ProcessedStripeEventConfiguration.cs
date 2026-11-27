@@ -1,4 +1,4 @@
-﻿using DonationHub.Domain.Entities;
+﻿using DonationHub.Domain.ProcessedStripeEvents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System;

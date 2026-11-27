@@ -1,5 +1,5 @@
 ﻿using DonationHub.Application.Abstractions.Repositories;
-using DonationHub.Domain.Entities;
+using DonationHub.Domain.RefreshTokens;
 using DonationHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
